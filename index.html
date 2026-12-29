@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบ QR Code และย่อลิงก์ กกต.กำแพงเพชร</title>
+<script src="config.js"></script>
+<script src="bridge.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<style>
+:root{--ink:#18202f;--mute:#667085;--line:#e4e8f0;--bg:#f4f6fb;--brand:#16347a;--brand2:#2a4fb3;--soft:#eaf0ff;--gold:#c9a24a;--err:#c0392b;--ok:#17803d;
+--shadow:0 1px 2px rgba(16,24,40,.05),0 10px 28px rgba(16,24,40,.07)}
+*{box-sizing:border-box}
+body{margin:0;font-family:Sarabun,sans-serif;color:var(--ink);font-size:16px;line-height:1.55;min-height:100vh;
+ background:radial-gradient(1100px 380px at 50% -140px,#dbe5ff,transparent),var(--bg)}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#0f2760,#1d43a0);color:#fff;border-bottom:3px solid var(--gold);
+ padding:10px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 4px 18px rgba(15,39,96,.25)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:46px;height:46px;border-radius:50%;background:#fff;padding:2px}
+header h1{margin:0;font-size:18px;font-weight:700;line-height:1.25}header small{display:block;font-weight:400;opacity:.8;font-size:13px}
+.chip{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);padding:5px 5px 5px 16px;border-radius:999px;font-size:14px}
+.chip button,#loginBtn{background:#fff;color:var(--brand);padding:5px 14px;border-radius:999px;font-size:14px;box-shadow:none}
+main{max-width:1280px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;margin-bottom:18px;box-shadow:var(--shadow)}
+h2{margin:0 0 16px;font-size:19px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:5px;height:20px;border-radius:3px;background:linear-gradient(var(--gold),#e6c877)}
+label{display:block;font-weight:600;font-size:14px;color:#344054;margin:14px 0 6px}
+input,select{width:100%;padding:11px 13px;border:1px solid #d0d6e2;border-radius:10px;font:inherit;background:#fff;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:0;border-color:var(--brand2);box-shadow:0 0 0 4px rgba(42,79,179,.14)}
+input[type=file]{padding:10px;border-style:dashed;border-width:2px;background:#fafbff;cursor:pointer}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:7px 14px;margin-right:12px;background:var(--soft);color:var(--brand);cursor:pointer}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 20px;cursor:pointer;color:#fff;
+ background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 4px 12px rgba(22,52,122,.22);transition:transform .12s,box-shadow .12s,opacity .12s}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(22,52,122,.28)}
+button:focus-visible{outline:3px solid rgba(201,162,74,.6);outline-offset:2px}
+button.ghost{background:var(--soft);color:var(--brand);box-shadow:none}
+button.warn{background:#fdecea;color:var(--err);box-shadow:none}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+nav{display:flex;gap:4px;margin-bottom:18px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow-x:auto}
+nav button{flex:0 0 auto;background:transparent;color:var(--mute);box-shadow:none;padding:9px 18px;border-radius:10px}
+nav button:hover{background:var(--soft);color:var(--brand);transform:none;box-shadow:none}
+nav button.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 4px 12px rgba(22,52,122,.25)}
+.msg{margin-top:10px;color:var(--err);min-height:1.3em;font-size:15px}.ok{color:var(--ok)}
+.sm{font-size:13px;color:var(--mute);margin-top:4px}.sm.ok{color:var(--ok)}.sm.err{color:var(--err)}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;padding:11px 14px;background:#f6f8fc;color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}
+td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:middle}
+tbody tr:hover td{background:#f8faff}
+td a{color:var(--brand2);font-weight:600;text-decoration:none}td a:hover{text-decoration:underline}
+.url{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{padding:2px 10px;border-radius:99px;font-size:12px}.tag.on{background:#e3f6ec;color:var(--ok)}.tag.off{background:#fdeaea;color:var(--err)}
+.row{display:flex;gap:16px;flex-wrap:wrap}.row>*{flex:1 1 200px}
+.qrbox{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:20px;padding:20px;background:linear-gradient(135deg,var(--soft),#f5f8ff);border:1px solid #d7e1fa;border-radius:14px}
+.qrbox.flat{margin:0 0 18px}
+.qrimg{width:220px;height:220px;background:#fff;padding:12px;border-radius:14px;box-shadow:var(--shadow)}
+.qrbox p{margin:6px 0}.big{font-size:18px;font-weight:700}
+.short{font-weight:700;color:var(--brand2);word-break:break-all;font-size:17px}
+.hide{display:none!important}
+#t-login{max-width:420px;margin:6vh auto 0}
+.lcard{background:#fff;border-radius:22px;padding:34px 30px;text-align:center;box-shadow:0 24px 70px rgba(5,15,50,.25)}
+.lcard .logo{width:96px;height:96px;margin-bottom:10px}
+.lcard h2{justify-content:center;margin:0;font-size:22px}.lcard h2::before{display:none}
+.lcard .sub{margin:2px 0 14px;color:var(--mute);font-size:14px}
+.lcard label{text-align:left}.lcard button{width:100%;margin-top:6px;padding:12px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:0 0 16px}
+.stat{padding:16px;border-radius:12px;border:1px solid var(--line);background:#f7f9fe}
+.stat strong{display:block;font-size:27px;line-height:1.2;color:var(--brand);font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:13px;color:var(--mute);margin-top:5px}
+.notice{padding:12px 15px;border-radius:10px;background:#fff8e8;border:1px solid #e9d7ab;font-size:14px;color:#735522;margin:12px 0}
+.notice.info{background:#edf4ff;border-color:#d5e3ff;color:#234a91}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 8px}
+.toolbar input{flex:1 1 220px;width:auto}.toolbar select{flex:0 1 185px;width:auto}
+.actions{display:flex;flex-wrap:wrap;gap:6px;min-width:220px;max-width:340px}
+.actions button{padding:7px 10px;font-size:13px}
+.linkTable td{vertical-align:top}.linkTable .url{max-width:310px}
+.linkTable .count{font-variant-numeric:tabular-nums;font-size:19px;font-weight:700;color:var(--brand)}
+.tag.legacy{background:#fff2cf;color:#836015;white-space:nowrap}
+.tag.archive{background:#eee;color:#596273}
+.editor{border:1px solid #d5e3ff;background:#f8faff;border-radius:14px;padding:18px;margin:16px 0}
+.editor h3{margin:0 0 8px;font-size:18px;color:var(--brand)}
+.editor .row{align-items:flex-end}.editor .row button{flex:0 0 auto}
+.breakall{overflow-wrap:anywhere;word-break:break-word}
+.history-table td{min-width:100px;max-width:350px;overflow-wrap:anywhere}
+@media(max-width:600px){.toolbar select{flex:1 1 auto}.stat{padding:12px}.linkTable .url{max-width:180px}.actions{min-width:160px}.editor{padding:14px}}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 16px 28px}
+@media(max-width:600px){.card{padding:18px}header{padding:10px 14px}header h1{font-size:16px}main{margin-top:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img class="logo" alt="ตราสำนักงาน"><h1>ระบบ QR Code &amp; ย่อลิงก์<small>สำนักงานคณะกรรมการการเลือกตั้งประจำจังหวัดกำแพงเพชร</small></h1></div>
+  <div id="who" class="chip hide"><span id="whoName"></span> <button onclick="doLogout()">ออกจากระบบ</button></div>
+</header>
+<main>
+  <nav id="nav" class="hide">
+    <button data-t="link">ย่อลิงก์ &amp; QR จากลิงก์</button>
+    <button data-t="create" class="auth hide">QR จากเอกสาร</button>
+    <button data-t="list" class="auth hide">รายการเอกสาร</button>
+    <button data-t="links" class="auth hide">จัดการลิงก์ย่อ</button>
+    <button data-t="users" id="tabUsers" class="auth hide">จัดการผู้ใช้</button>
+    <button data-t="pw" class="auth hide">เปลี่ยนรหัสผ่าน</button>
+  </nav>
+
+  <!-- เข้าสู่ระบบ -->
+  <section id="t-login"><div class="lcard">
+    <img class="logo" alt="ตราสำนักงาน"><h2>เข้าสู่ระบบเจ้าหน้าที่</h2>
+    <p class="sub">ต้องเข้าสู่ระบบก่อนจึงจะใช้งานได้</p>
+    <label for="lu">ชื่อผู้ใช้ (พิมพ์ภาษาไทยหรืออังกฤษได้)</label><input id="lu" lang="th" autocomplete="username" autocapitalize="off" spellcheck="false">
+    <label for="lp">รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <p><button id="lb" onclick="doLogin()">เข้าสู่ระบบ</button></p><div id="lm" class="msg"></div>
+  </div></section>
+
+  <!-- ย่อลิงก์ + QR จากลิงก์ภายนอก -->
+  <div id="t-link" class="card hide"><h2>ย่อลิงก์ &amp; สร้าง QR Code จากลิงก์</h2>
+    <div class="notice info"><b>Dynamic QR Code (แนะนำ)</b> ใช้ลิงก์รหัส <b>ectkpp</b> ผ่านระบบของสำนักงาน แก้ไขปลายทางได้โดย QR เดิมไม่เปลี่ยน และนับจำนวนการเปิดลิงก์ได้</div>
+    <label for="url">ลิงก์ปลายทาง</label><input id="url" type="text" inputmode="url" maxlength="2000" placeholder="https://example.com/หน้าเว็บที่ต้องการ">
+    <div class="row">
+      <div><label for="ltitle">ชื่อเรื่อง/บันทึกช่วยจำ (ไม่บังคับ)</label><input id="ltitle" maxlength="250"></div>
+      <div><label for="custom">ชื่อลิงก์ที่กำหนดเอง (ไม่บังคับ)</label><input id="custom" maxlength="30" placeholder="เช่น election → ectkppelection"></div>
+    </div>
+    <div class="row">
+      <div><label for="mode">รูปแบบ</label><select id="mode">
+        <option value="short">Dynamic QR (ectkpp…) — แก้ปลายทาง / นับยอด</option>
+        <option value="qr">QR จากลิงก์ตรง — แก้ไม่ได้ / ไม่นับยอด</option></select></div>
+      <div><label for="size">ขนาด QR (px)</label><select id="size"><option>300</option><option selected>600</option><option>1000</option></select></div>
+      <div><label for="ecc">ความทนทานต่อรอยเสียหาย</label><select id="ecc"><option value="L">ต่ำ (L)</option><option value="M" selected>กลาง (M)</option><option value="Q">สูง (Q)</option><option value="H">สูงมาก (H)</option></select></div>
+      <div><label for="logoOpt">โลโก้กลาง QR</label><select id="logoOpt"><option value="1" selected>ใส่โลโก้ (ใช้ระดับ H)</option><option value="0">ไม่ใส่โลโก้</option></select><div id="logoSt" class="sm"></div></div>
+    </div>
+    <p class="sm" id="modeNote">ลิงก์ผ่าน Web App อาจยาวกว่าลิงก์ is.gd แต่ไม่ต้องพึ่งบริการภายนอก</p>
+    <p><button id="lgo" onclick="createLink()">สร้าง</button></p>
+    <div id="lst" class="msg"></div>
+    <div id="lres" class="qrbox hide"><img id="lqr" class="qrimg" alt="QR">
+      <div style="flex:1;min-width:220px"><div class="sm">ลิงก์ที่ใช้ใน QR</div><div id="lout" class="short"></div>
+        <p><button class="ghost" onclick="downloadQR('lqr')">ดาวน์โหลด PNG</button> <button class="ghost" onclick="cp($('lout').textContent)">คัดลอกลิงก์</button></p>
+        <p class="sm" id="lorig"></p></div></div>
+  </div>
+
+  <!-- QR จากเอกสาร -->
+  <div id="t-create" class="card hide"><h2>สร้าง QR Code จากเอกสาร (เก็บไฟล์ไว้ในไดร์ฟ)</h2>
+    <label for="title">ชื่อเรื่อง</label><input id="title">
+    <label for="group">สังกัดกลุ่มงาน</label><select id="group"></select>
+    <div class="notice">เอกสารใน QR นี้จะเปิดอ่านได้สำหรับทุกคนที่มีลิงก์ โปรดตรวจสอบสิทธิ์เผยแพร่และข้อมูลส่วนบุคคลก่อนอัปโหลด</div>
+    <label for="file">ไฟล์เอกสาร</label><input id="file" type="file">
+    <p><button id="cb" onclick="doCreate()">อัปโหลดและสร้าง QR Code</button></p>
+    <div id="cm" class="msg"></div>
+    <div id="qrbox" class="qrbox hide"><img id="qr" class="qrimg" alt="QR">
+      <div><strong id="qt" class="big"></strong><div id="qg" style="color:var(--mute)"></div>
+      <p><button class="ghost" onclick="downloadQR('qr')">ดาวน์โหลดภาพ QR</button> <button class="ghost" onclick="openRec(LAST)">เพิ่มเอกสารใน QR นี้</button></p></div></div>
+  </div>
+
+  <div id="t-list" class="card hide"><h2>รายการเอกสารที่สร้าง QR แล้ว</h2>
+    <div class="wrap"><table><thead><tr><th>วันที่</th><th>ชื่อเรื่อง</th><th>กลุ่มงาน</th><th>ผู้สร้าง</th><th></th></tr></thead><tbody id="lb2"></tbody></table></div>
+    <div id="lsm" class="msg"></div>
+  </div>
+
+  <div id="t-add" class="card hide"><h2>เอกสารใน QR Code นี้</h2>
+    <div class="qrbox flat"><img id="qr2" class="qrimg" alt="QR">
+      <p><strong id="at" class="big"></strong><br><span id="ag" style="color:var(--mute)"></span></p>
+      <p><button class="ghost" onclick="downloadQR('qr2')">ดาวน์โหลดภาพ QR</button></p></div>
+    <div class="wrap"><table><thead><tr><th>ไฟล์</th><th>เพิ่มเมื่อ</th><th>โดย</th><th></th></tr></thead><tbody id="af"></tbody></table></div>
+    <div id="addform"><label for="addfile">เพิ่มเอกสาร (เลือกได้หลายไฟล์ QR เดิมใช้ต่อได้)</label>
+      <input id="addfile" type="file" multiple>
+      <p><button id="ab" onclick="doAddFiles()">อัปโหลดเพิ่ม</button></p></div>
+    <div id="am" class="msg"></div>
+  </div>
+
+  <!-- จัดการลิงก์ย่อ / Dynamic QR -->
+  <div id="t-links" class="card hide"><h2>จัดการลิงก์ย่อและ Dynamic QR</h2>
+    <div class="summary" aria-label="สถิติรายการที่คุณมีสิทธิ์">
+      <div class="stat"><strong id="sTotal">0</strong><span>ลิงก์ที่ยังไม่เก็บเข้าคลัง</span></div>
+      <div class="stat"><strong id="sActive">0</strong><span>Dynamic QR ที่เปิดใช้</span></div>
+      <div class="stat"><strong id="sClicks">0</strong><span>ยอดเปิด Dynamic QR สะสม</span></div>
+      <div class="stat"><strong id="sLegacy">0</strong><span>is.gd รุ่นเก่า</span></div>
+    </div>
+    <div class="notice"><b>หมายเหตุ:</b> ลิงก์ is.gd รุ่นเก่าที่ชี้ไปเว็บไซต์โดยตรงไม่สามารถแก้ปลายทางหรือปิดจากระบบได้ ต้องสร้าง Dynamic QR ใหม่หนึ่งครั้ง ส่วน Dynamic QR ที่ชี้ผ่าน Web App เดิมแก้ปลายทางได้ทันทีโดยไม่เปลี่ยน QR</div>
+    <div class="toolbar">
+      <input id="q" aria-label="ค้นหาลิงก์" placeholder="ค้นหารหัส ชื่อเรื่อง ปลายทาง หรือผู้สร้าง" oninput="renderLinks()">
+      <select id="linkFilter" aria-label="กรองสถานะ" onchange="renderLinks()">
+        <option value="current">รายการปัจจุบันทั้งหมด</option><option value="active">Dynamic QR เปิดใช้</option>
+        <option value="disabled">Dynamic QR ปิดใช้</option><option value="legacy">is.gd รุ่นเก่า</option>
+        <option value="archived">รายการเก็บเข้าคลัง</option><option value="all">รวมทุกรายการ</option>
+      </select>
+      <button id="refreshLinks" class="ghost" onclick="loadLinks()">รีเฟรชยอด</button>
+    </div>
+    <p class="sm" id="linkStatus">ยอดนับเป็นจำนวนครั้งที่เปิดลิงก์ ไม่ใช่จำนวนผู้เข้าชมไม่ซ้ำ</p>
+    <div id="editPanel" class="editor hide">
+      <h3>แก้ไขลิงก์ปลายทาง</h3>
+      <div class="sm">รหัสถาวร: <strong id="editCode"></strong></div>
+      <div id="editStable" class="short breakall"></div>
+      <div class="notice info">บันทึกแล้ว QR และลิงก์เดิมยังใช้ได้ ยอดการเปิดไม่ถูกรีเซต</div>
+      <label for="editTitle">ชื่อเรื่อง / บันทึกช่วยจำ</label><input id="editTitle" maxlength="250">
+      <label for="editUrl">URL ปลายทางใหม่</label><input id="editUrl" inputmode="url" maxlength="2000" placeholder="https://...">
+      <p><button id="saveEditBtn" onclick="saveEdit()">บันทึกการแก้ไข</button> <button id="cancelEditBtn" class="ghost" onclick="closeEdit()">ยกเลิก</button></p>
+      <div id="editMsg" class="msg" role="status"></div>
+    </div>
+    <div class="wrap"><table class="linkTable"><thead><tr><th>รหัส / ชื่อเรื่อง</th><th>ลิงก์ปลายทาง</th><th>ยอดเปิด</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+      <tbody id="tb"></tbody></table></div>
+    <div id="lkm" class="msg" role="status"></div>
+    <div id="dlg" class="qrbox hide"><img id="dimg" class="qrimg" alt="QR Code"><div style="flex:1;min-width:200px"><div id="dtxt" class="short breakall"></div>
+      <p class="sm" id="qrHint"></p>
+      <p><button class="ghost" onclick="downloadQR('dimg')">ดาวน์โหลด PNG</button> <button class="ghost" onclick="cp($('dtxt').textContent,'lkm')">คัดลอกลิงก์</button> <button class="ghost" onclick="$('dlg').classList.add('hide')">ปิด</button></p></div></div>
+    <div id="historyPanel" class="editor hide">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3>ประวัติการแก้ไข <span id="histCode"></span></h3><button class="ghost" onclick="$('historyPanel').classList.add('hide')">ปิด</button></div>
+      <div class="sm">แสดง 50 รายการล่าสุดนับตั้งแต่อัปเกรด V2</div>
+      <div class="wrap"><table class="history-table"><thead><tr><th>เวลา / ผู้ดำเนินการ</th><th>การดำเนินการ</th><th>ก่อนแก้ไข</th><th>หลังแก้ไข</th></tr></thead><tbody id="histBody"></tbody></table></div>
+      <div id="histMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="t-users" class="card hide"><h2>จัดการผู้ใช้</h2>
+    <div class="row"><div><label for="nu">ชื่อผู้ใช้</label><input id="nu"></div>
+      <div><label for="nn">ชื่อ-สกุล</label><input id="nn"></div>
+      <div><label for="np">รหัสผ่าน (8 ตัวขึ้นไป)</label><input id="np" type="password" autocomplete="new-password"></div>
+      <div><label for="nr">สิทธิ์</label><select id="nr"><option value="user">ผู้ใช้งาน</option><option value="admin">ผู้ดูแลระบบ</option></select></div></div>
+    <p><button onclick="doAddUser()">เพิ่มผู้ใช้</button></p><div id="um" class="msg"></div>
+    <div class="wrap"><table><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ-สกุล</th><th>สิทธิ์</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+  </div>
+
+  <div id="t-pw" class="card hide"><h2>เปลี่ยนรหัสผ่าน</h2>
+    <label for="op">รหัสผ่านเดิม</label><input id="op" type="password" autocomplete="current-password">
+    <label for="npw">รหัสผ่านใหม่</label><input id="npw" type="password" autocomplete="new-password">
+    <p><button onclick="doChangePw()">บันทึกรหัสผ่านใหม่</button></p><div id="pm" class="msg"></div>
+  </div>
+</main>
+<footer>สำนักงานคณะกรรมการการเลือกตั้งประจำจังหวัดกำแพงเพชร</footer>
+
+<script>
+let TOKEN = null, ME = null, LAST = null, CUR = null, LIST = [], LOGO_IMG = null, EDIT = null, LINK_LOAD = 0, LINK_BUSY = false, HIST_LOAD = 0;
+const PANELS = ['login', 'link', 'create', 'list', 'add', 'links', 'users', 'pw'];
+const $ = id => document.getElementById(id);
+const run = (fn, ...a) => new Promise((ok, no) =>
+  google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(new Error(e.message || e)))[fn](...a));
+function say(id, text, good) { const e = $(id); e.textContent = text || ''; e.className = (e.className.indexOf('sm') > -1 ? 'sm ' : 'msg ') + (good === true ? 'ok' : good === false ? 'err' : ''); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function cell(tr, text) { const td = document.createElement('td'); td.textContent = text; tr.appendChild(td); return td; }
+function btn(label, cls, fn) { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = fn; return b; }
+const PFX = 'ectkpp';
+
+/* ---------- โลโก้ (ดึงจากเซิร์ฟเวอร์เป็น data URI เพื่อให้ดาวน์โหลด QR ได้) ---------- */
+const LOGO_URL = 'https://lh3.googleusercontent.com/d/1nAFgibr8TP-e7HguZXdh5Q1VMiUKOhZT';
+document.querySelectorAll('img.logo').forEach(i => i.src = LOGO_URL);
+say('logoSt', 'กำลังโหลดโลโก้...');
+const LOGO_P = run('apiGetLogo').then(r => {
+  if (!r || !r.ok) { say('logoSt', 'โหลดโลโก้ไม่สำเร็จ: ' + ((r && r.error) || ''), false); return; }
+  document.querySelectorAll('img.logo').forEach(i => i.src = r.data);
+  return new Promise(ok => {
+    const im = new Image();
+    im.onload = () => { LOGO_IMG = im; say('logoSt', 'โลโก้พร้อมใช้', true); ok(); };
+    im.onerror = () => { say('logoSt', 'ไฟล์ที่ได้ไม่ใช่รูปภาพ', false); ok(); };
+    im.src = r.data;
+  });
+}).catch(e => say('logoSt', 'โหลดโลโก้ไม่สำเร็จ: ' + e.message, false));
+
+/* ---------- QR (ไลบรารีเดียวใช้ทั้งสองระบบ) ---------- */
+function qrData(text, size, level, withLogo) {
+  const useLogo = withLogo && LOGO_IMG;
+  const c = document.createElement('canvas');
+  new QRious({ element: c, value: text, size: size, level: useLogo ? 'H' : level, padding: Math.round(size * 0.08) });
+  if (useLogo) {
+    const g = c.getContext('2d'), box = Math.round(size * 0.16), pad = Math.round(box * 0.12), x = (size - box) / 2;
+    g.fillStyle = '#fff'; g.beginPath();
+    if (g.roundRect) g.roundRect(x, x, box, box, box * 0.18); else g.rect(x, x, box, box);
+    g.fill();
+    const iw = LOGO_IMG.naturalWidth, ih = LOGO_IMG.naturalHeight, m = box - pad * 2, k = Math.min(m / iw, m / ih);
+    g.drawImage(LOGO_IMG, (size - iw * k) / 2, (size - ih * k) / 2, iw * k, ih * k);
+  }
+  return c.toDataURL('image/png');
+}
+async function docQR(imgId, url) { await LOGO_P; $(imgId).src = qrData(url, 600, 'H', true); }
+function downloadQR(imgId) {
+  if (!$(imgId).getAttribute('src') || !$(imgId).src.startsWith('data:image/png')) {
+    alert('ยังไม่มีภาพ QR สำหรับดาวน์โหลด กรุณาสร้าง QR ใหม่'); return;
+  }
+  const a = document.createElement('a'); a.href = $(imgId).src; a.download = 'qrcode-' + Date.now() + '.png';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function cp(t, msgId='lst') {
+  if (!t) return say(msgId, 'ไม่มีลิงก์ให้คัดลอก');
+  try {
+    if (navigator.clipboard) { await navigator.clipboard.writeText(t); say(msgId,'คัดลอกแล้ว',true); return; }
+  } catch(e) {}
+  const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch(e) {} x.remove();
+  say(msgId, ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่สำเร็จ กรุณาเลือกข้อความลิงก์และคัดลอกด้วยตนเอง', ok);
+}
+
+/* ---------- เข้า/ออกระบบ + นำทาง ---------- */
+function applyAuth() {
+  const on = !!ME;
+  $('who').classList.toggle('hide', !on); $('nav').classList.toggle('hide', !on);
+  document.querySelectorAll('nav .auth').forEach(b => b.classList.toggle('hide', !on));
+  $('tabUsers').classList.toggle('hide', !(on && ME.role === 'admin'));
+  if (on) $('whoName').textContent = ME.fullName + (ME.role === 'admin' ? ' (ผู้ดูแลระบบ)' : '');
+}
+async function loadGroups() {
+  const g = await run('getGroups', TOKEN); $('group').innerHTML = '';
+  g.forEach(x => { const o = document.createElement('option'); o.textContent = x; o.value = x; $('group').appendChild(o); });
+}
+async function doLogin() {
+  $('lb').disabled = true; say('lm', '');
+  try {
+    const r = await run('login', $('lu').value.trim().normalize('NFC'), $('lp').value);
+    TOKEN = r.token; ME = r.user; sessionStorage.setItem('qrtoken', TOKEN);
+    $('lp').value = ''; applyAuth(); await loadGroups(); show('link');
+  } catch (e) { say('lm', e.message); }
+  $('lb').disabled = false;
+}
+function doLogout() {
+  const t = TOKEN;
+  TOKEN = ME = LAST = CUR = null; LIST = []; EDIT = null; LINK_LOAD++; HIST_LOAD++; LINK_BUSY = false; $('saveEditBtn').disabled=$('cancelEditBtn').disabled=false; $('refreshLinks').disabled=false; sessionStorage.removeItem('qrtoken');
+  run('logout', t).catch(() => {});
+  ['title', 'file', 'addfile', 'nu', 'nn', 'np', 'op', 'npw', 'lu', 'lp', 'url', 'ltitle', 'custom', 'q', 'editTitle', 'editUrl'].forEach(i => $(i).value = '');
+  ['cm', 'um', 'pm', 'am', 'lm', 'lsm', 'lkm', 'lst', 'editMsg', 'histMsg'].forEach(i => say(i, ''));
+  ['lb2', 'ub', 'af', 'tb', 'histBody'].forEach(i => $(i).innerHTML = '');
+  $('qr').removeAttribute('src'); $('qr2').removeAttribute('src'); $('qrbox').classList.add('hide');
+  ['lres','dlg','editPanel','historyPanel'].forEach(i => $(i).classList.add('hide'));
+  ['lqr','dimg'].forEach(i => $(i).removeAttribute('src'));
+  ['lout','lorig','dtxt','editStable','editCode','histCode'].forEach(i => $(i).textContent = '');
+  $('linkFilter').value='current'; renderLinks(); closeEdit();
+  applyAuth(); show('login'); $('lu').focus();
+}
+function show(t) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  PANELS.forEach(x => $('t-' + x).classList.toggle('hide', x !== t));
+  if (t === 'list') loadList(); if (t === 'users') loadUsers(); if (t === 'links') loadLinks();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.t));
+(async function init() {
+  const t = sessionStorage.getItem('qrtoken');
+  if (t) { try { ME = await run('me', t); TOKEN = t; applyAuth(); await loadGroups(); show('link'); return; } catch (e) { sessionStorage.removeItem('qrtoken'); } }
+  applyAuth(); show('login');
+})();
+
+/* ---------- Dynamic QR + จัดการลิงก์ ---------- */
+$('mode').addEventListener('change', () => {
+  const direct = $('mode').value === 'qr';
+  $('ltitle').disabled = $('custom').disabled = direct;
+  $('modeNote').textContent = direct ? 'QR แบบตรงไม่บันทึกในรายการจัดการ ไม่สามารถแก้ปลายทางหรือนับยอดภายหลังได้' : 'ลิงก์ผ่าน Web App อาจยาวกว่าลิงก์ is.gd แต่ไม่ต้องพึ่งบริการภายนอก';
+});
+async function showLinkQR(text, orig) {
+  $('lqr').removeAttribute('src'); $('lout').textContent = text;
+  $('lorig').textContent = orig ? 'ปลายทาง: ' + orig : 'QR แบบตรง: ไม่แก้ปลายทางและไม่นับยอด';
+  $('lres').classList.remove('hide'); await LOGO_P;
+  $('lqr').src = qrData(text, +$('size').value, $('ecc').value, $('logoOpt').value === '1');
+}
+async function createLink() {
+  let u = $('url').value.trim();
+  if (!u) return say('lst','กรุณากรอกลิงก์');
+  if (!TOKEN) return show('login');
+  const token = TOKEN; let saved = null;
+  $('lgo').disabled = true; $('lres').classList.add('hide'); say('lst','กำลังสร้าง...',true);
+  try {
+    if ($('mode').value === 'qr') {
+      if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) {
+        if (/^[a-z][a-z0-9+.-]*:/i.test(u)) throw new Error('รองรับเฉพาะ http:// และ https://');
+        u = 'https://' + u;
+      }
+      const parsed = new URL(u);
+      if (!['http:','https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('URL ไม่ถูกต้อง');
+      await showLinkQR(parsed.href,''); say('lst','สร้าง QR แบบตรงแล้ว (ไม่นับยอด)',true);
+    } else {
+      saved = await run('apiCreate',token,u,$('ltitle').value,$('custom').value);
+      if (TOKEN !== token) return;
+      await showLinkQR(saved.shortUrl,saved.longUrl);
+      say('lst','สร้าง Dynamic QR ' + saved.code + ' แล้ว' + (saved.warning ? ' · ' + saved.warning : ''),!saved.warning);
+      $('custom').value='';
+    }
+  } catch(e) {
+    if (TOKEN === token) say('lst',saved ? 'บันทึกลิงก์แล้ว แต่สร้างภาพ QR ไม่สำเร็จ: ' + e.message + ' กรุณาเปิดหน้าจัดการลิงก์เพื่อดาวน์โหลดใหม่' : e.message);
+  } finally { $('lgo').disabled = false; }
+}
+function fmtNum(n) { return Number(n || 0).toLocaleString('th-TH'); }
+async function loadLinks(silent=false, force=false) {
+  if (!TOKEN || (LINK_BUSY && !force)) return false;
+  const token = TOKEN, seq = ++LINK_LOAD;
+  if (!silent) say('lkm','กำลังโหลดรายการ...',true);
+  $('refreshLinks').disabled = true;
+  try {
+    const data = await run('apiList',token);
+    if (TOKEN !== token || seq !== LINK_LOAD) return false;
+    LIST = data; renderLinks();
+    $('linkStatus').textContent = 'อัปเดตล่าสุด ' + new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}) +
+      ' · นับจำนวนครั้งที่เปิดลิงก์ (ไม่ใช่ผู้ใช้ไม่ซ้ำ) · รีเฟรชทุก 30 วินาที';
+    if (!silent) say('lkm',''); return true;
+  } catch(e) {
+    if (TOKEN === token && seq === LINK_LOAD) say('lkm','โหลดรายการไม่สำเร็จ: '+e.message);
+    return false;
+  } finally { if (seq === LINK_LOAD) $('refreshLinks').disabled=false; }
+}
+function renderLinks() {
+  const current = LIST.filter(r=>!r.archived);
+  $('sTotal').textContent=fmtNum(current.length);
+  $('sActive').textContent=fmtNum(current.filter(r=>r.dynamic && r.active).length);
+  $('sLegacy').textContent=fmtNum(current.filter(r=>r.ext).length);
+  $('sClicks').textContent=fmtNum(LIST.filter(r=>r.dynamic).reduce((sum,r)=>sum+r.clicks,0));
+  const q=$('q').value.trim().toLowerCase(), filter=$('linkFilter').value;
+  const rows=LIST.map((r,i)=>({r,i})).filter(({r}) => {
+    if (filter==='current' && r.archived) return false;
+    if (filter==='active' && (r.archived || !r.dynamic || !r.active)) return false;
+    if (filter==='disabled' && (r.archived || !r.dynamic || r.active)) return false;
+    if (filter==='legacy' && (r.archived || !r.ext)) return false;
+    if (filter==='archived' && !r.archived) return false;
+    return !q || [r.code,r.title,r.longUrl,r.createdBy,r.shortUrl].join(' ').toLowerCase().includes(q);
+  });
+  $('tb').innerHTML=rows.length ? rows.map(({r,i})=>{
+    const state=r.archived?'<span class="tag archive">เก็บเข้าคลัง</span>':r.ext?
+      '<span class="tag legacy">is.gd รุ่นเก่า</span>':r.active?'<span class="tag on">เปิดใช้</span>':'<span class="tag off">ปิดใช้</span>';
+    const action=(r.shortUrl?'<button class="ghost" onclick="cpLink('+i+')">คัดลอก</button><button class="ghost" onclick="qrLink('+i+')">QR</button>':'')+
+      (r.archived?'<button class="ghost" onclick="restoreLink('+i+')">กู้คืน</button>':
+        (r.dynamic?'<button onclick="openEdit('+i+')">แก้ไขปลายทาง</button><button class="ghost" onclick="tgLink('+i+')">'+(r.active?'ปิดใช้':'เปิดใช้')+'</button>':
+          '<button class="ghost" onclick="convertLink('+i+')">สร้าง Dynamic ใหม่</button>'+
+          (r.statsUrl?'<a href="'+esc(r.statsUrl)+'" target="_blank" rel="noopener noreferrer">สถิติ is.gd ↗</a>':''))+
+        '<button class="warn" onclick="delLink('+i+')">เก็บเข้าคลัง</button>')+
+      '<button class="ghost" onclick="openHistory('+i+')">ประวัติ</button>';
+    return '<tr><td><b>'+esc(r.code)+'</b><div class="breakall">'+esc(r.title||'ไม่มีชื่อเรื่อง')+'</div>'+
+      '<div class="sm">'+esc(r.createdAt)+'<br>'+esc(r.createdBy)+(r.unassigned?' · เจ้าของเดิมไม่ชัดเจน':'')+'</div></td>'+
+      '<td><div class="url" title="'+esc(r.longUrl)+'">'+esc(r.longUrl)+'</div><div class="sm">แก้ล่าสุด: '+esc(r.updatedAt||'—')+
+      (r.updatedBy?' · '+esc(r.updatedBy):'')+'</div></td>'+
+      '<td>'+(r.ext?'<span class="sm">ดูสถิติภายนอก</span>':'<div class="count">'+fmtNum(r.clicks)+'</div><div class="sm">เปิดล่าสุด<br>'+esc(r.lastClick||'ยังไม่มี')+'</div>')+'</td>'+
+      '<td>'+state+(r.ext?'<div class="sm">ปลายทางคงที่</div>':'<div class="sm">Dynamic QR</div>')+'</td>'+
+      '<td><div class="actions">'+action+'</div></td></tr>';
+  }).join(''):'<tr><td colspan="5" class="sm">ไม่พบรายการ</td></tr>';
+}
+function cpLink(i) { if (LIST[i]) cp(LIST[i].shortUrl,'lkm'); }
+async function qrLink(i) {
+  const r=LIST[i], token=TOKEN; if(!r || !r.shortUrl) return;
+  try {
+    await LOGO_P; if(TOKEN!==token) return;
+    $('dimg').src=qrData(r.shortUrl,600,'H',true); $('dtxt').textContent=r.shortUrl;
+    $('qrHint').textContent=r.ext?'QR รุ่นเก่า: แก้ปลายทางไม่ได้':'QR เดิมใช้งานได้แม้เปลี่ยนปลายทาง (เมื่อคง Deployment เดิมไว้)';
+    $('dlg').classList.remove('hide'); $('dlg').scrollIntoView({behavior:'smooth',block:'nearest'});
+  } catch(e) { say('lkm','สร้างภาพ QR ไม่สำเร็จ: '+e.message); }
+}
+function openEdit(i) {
+  const r=LIST[i]; if(!r || !r.dynamic || r.archived || LINK_BUSY) return;
+  EDIT={code:r.code, oldUrl:r.longUrl, oldTitle:r.title};
+  $('editCode').textContent=r.code; $('editStable').textContent=r.shortUrl;
+  $('editTitle').value=r.title; $('editUrl').value=r.longUrl;
+  say('editMsg',''); $('editPanel').classList.remove('hide');
+  $('editPanel').scrollIntoView({behavior:'smooth',block:'start'}); $('editUrl').focus();
+}
+function closeEdit() {
+  EDIT=null; $('editPanel').classList.add('hide'); $('editTitle').value=''; $('editUrl').value='';
+  $('editCode').textContent=''; $('editStable').textContent=''; say('editMsg','');
+}
+async function saveEdit() {
+  if(!EDIT || LINK_BUSY) return;
+  const e=EDIT, token=TOKEN; LINK_BUSY=true; LINK_LOAD++; $('saveEditBtn').disabled=$('cancelEditBtn').disabled=true;
+  say('editMsg','กำลังบันทึก...',true);
+  try {
+    const result=await run('apiUpdate',token,e.code,$('editUrl').value,$('editTitle').value,e.oldUrl,e.oldTitle);
+    if(TOKEN!==token) return;
+    LIST=LIST.map(r=>r.code===e.code?result.link:r); renderLinks(); closeEdit();
+    await loadLinks(true,true);
+    say('lkm','บันทึกปลายทางแล้ว QR เดิมและยอดเปิดยังคงเดิม'+(result.warning?' · '+result.warning:''),!result.warning);
+  } catch(err) { if(TOKEN===token) say('editMsg',err.message); }
+  finally { if(TOKEN===token){ LINK_BUSY=false; $('saveEditBtn').disabled=$('cancelEditBtn').disabled=$('refreshLinks').disabled=false; } }
+}
+async function mutateLink(fn,r,...args) {
+  if(!r || LINK_BUSY) return;
+  const token=TOKEN; LINK_BUSY=true; LINK_LOAD++;
+  try {
+    const result=await run(fn,token,r.code,...args); if(TOKEN!==token) return;
+    LIST=LIST.map(x=>x.code===r.code?result.link:x); renderLinks();
+    if(EDIT && EDIT.code===r.code) closeEdit();
+    await loadLinks(true,true);
+    say('lkm','บันทึกเรียบร้อย'+(result.warning?' · '+result.warning:''),!result.warning);
+  } catch(e) { if(TOKEN===token) say('lkm',e.message); }
+  finally { if(TOKEN===token){LINK_BUSY=false; $('refreshLinks').disabled=false;} }
+}
+function tgLink(i) {
+  const r=LIST[i]; if(!r) return;
+  if(r.active && !confirm('ปิด QR '+r.code+' ชั่วคราว? ผู้สแกนจะไม่สามารถเปิดปลายทางได้จนกว่าจะเปิดใช้งานอีกครั้ง')) return;
+  mutateLink('apiSetActive',r,!r.active);
+}
+function delLink(i) {
+  const r=LIST[i]; if(!r) return;
+  const note=r.ext?'ลิงก์ is.gd ภายนอกยังใช้งานได้ การเก็บเข้าคลังซ่อนรายการในระบบเท่านั้น':'QR จะหยุดใช้งาน แต่ข้อมูลและรหัสเดิมจะถูกเก็บไว้ สามารถกู้คืนได้';
+  if(confirm('เก็บ '+r.code+' เข้าคลัง?\n'+note)) mutateLink('apiDelete',r);
+}
+function restoreLink(i) {
+  const r=LIST[i]; if(!r) return;
+  mutateLink('apiRestore',r);
+}
+function convertLink(i) {
+  const r=LIST[i]; if(!r) return;
+  if(!confirm('สร้าง Dynamic QR รายการใหม่จากลิงก์นี้?\nQR is.gd รุ่นเดิมจะไม่เปลี่ยนปลายทาง และต้องดาวน์โหลด QR ใหม่ไปเผยแพร่แทน')) return;
+  show('link'); $('mode').value='short'; $('mode').dispatchEvent(new Event('change'));
+  $('url').value=r.longUrl; $('ltitle').value=r.title; $('custom').value='';
+  $('lres').classList.add('hide'); say('lst','ตรวจสอบ URL ปลายทางแล้วกดสร้าง Dynamic QR ใหม่',true); $('url').focus();
+}
+const HISTORY_ACTION={create:'สร้าง',update:'แก้ไขปลายทาง/ชื่อ',enable:'เปิดใช้',disable:'ปิดใช้',archive:'เก็บเข้าคลัง',restore:'กู้คืน'};
+async function openHistory(i) {
+  const r=LIST[i],token=TOKEN,seq=++HIST_LOAD; if(!r)return;
+  $('histCode').textContent=r.code; $('histBody').innerHTML=''; say('histMsg','กำลังโหลด...',true);
+  $('historyPanel').classList.remove('hide'); $('historyPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+  try {
+    const rows=await run('apiHistory',token,r.code); if(TOKEN!==token||seq!==HIST_LOAD)return;
+    say('histMsg',rows.length?'':'ยังไม่มีประวัติใน V2');
+    rows.forEach(h=>{
+      const tr=document.createElement('tr'); cell(tr,h.time+' · '+h.actor); cell(tr,HISTORY_ACTION[h.action]||h.action);
+      const before=cell(tr,(h.oldTitle||'—')+'\n'+(h.oldUrl||'—')+'\n'+(h.oldActive===''?'':h.oldActive?'เปิดใช้':'ปิดใช้'));
+      const after=cell(tr,(h.newTitle||'—')+'\n'+(h.newUrl||'—')+'\n'+(h.newActive?'เปิดใช้':'ปิดใช้'));
+      before.style.whiteSpace=after.style.whiteSpace='pre-wrap'; $('histBody').appendChild(tr);
+    });
+  } catch(e){ if(TOKEN===token&&seq===HIST_LOAD)say('histMsg',e.message); }
+}
+setInterval(()=>{ if(TOKEN && !$('t-links').classList.contains('hide') && !EDIT && !LINK_BUSY && !$('refreshLinks').disabled) loadLinks(true); },30000);
+
+/* ---------- ระบบ: QR จากเอกสาร ---------- */
+function readB64(f) {
+  return new Promise((ok, no) => { const r = new FileReader();
+    r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => no(new Error('อ่านไฟล์ไม่สำเร็จ')); r.readAsDataURL(f); });
+}
+async function doCreate() {
+  const f = $('file').files[0]; say('cm', ''); $('qrbox').classList.add('hide');
+  if (!f) return say('cm', 'กรุณาแนบไฟล์เอกสาร');
+  if (f.size > 20 * 1024 * 1024) return say('cm', 'ไฟล์ใหญ่เกิน 20 MB');
+  $('cb').disabled = true; say('cm', 'กำลังอัปโหลด...', true);
+  try {
+    const r = await run('createRecord', TOKEN, $('title').value, $('group').value, f.name, f.type || 'application/octet-stream', await readB64(f));
+    LAST = r.id; await docQR('qr', r.fileUrl);
+    $('qt').textContent = r.title; $('qg').textContent = r.group; $('qrbox').classList.remove('hide');
+    say('cm', 'สร้าง QR Code เรียบร้อย', true);
+    $('title').value = ''; $('file').value = '';
+  } catch (e) { say('cm', e.message); }
+  $('cb').disabled = false;
+}
+async function loadList() {
+  const tb = $('lb2'); tb.innerHTML = ''; say('lsm', '');
+  try {
+    (await run('listRecords', TOKEN)).forEach(r => {
+      const tr = document.createElement('tr');
+      cell(tr, r.createdAt); cell(tr, r.title); cell(tr, r.group); cell(tr, r.createdBy);
+      const td = document.createElement('td');
+      td.style.whiteSpace = 'nowrap';
+      td.appendChild(btn('เปิด / เพิ่มเอกสาร (' + r.count + ')', 'ghost', () => openRec(r.id)));
+      td.appendChild(document.createTextNode(' '));
+      td.appendChild(btn('แก้ไขชื่อเรื่อง', 'ghost', async () => {
+        const t = prompt('แก้ไขชื่อเรื่อง', r.title);
+        if (t === null || t.trim() === r.title) return;
+        try { await run('updateTitle', TOKEN, r.id, t); await loadList(); say('lsm', 'แก้ไขชื่อเรื่องเรียบร้อย', true); }
+        catch (e) { say('lsm', e.message); }
+      }));
+      td.appendChild(document.createTextNode(' '));
+      td.appendChild(btn('ลบ', 'warn', async () => {
+        if (!confirm('ลบรายการ "' + r.title + '" ?\nโฟลเดอร์และเอกสารทั้งหมดจะถูกย้ายไปถังขยะใน Drive และ QR Code นี้จะใช้งานไม่ได้อีก')) return;
+        try { await run('deleteRecord', TOKEN, r.id); await loadList(); say('lsm', 'ลบรายการเรียบร้อย', true); }
+        catch (e) { say('lsm', e.message); }
+      }));
+      tr.appendChild(td); tb.appendChild(tr);
+    });
+  } catch (e) { say('lsm', e.message); }
+}
+async function openRec(id) {
+  CUR = id; show('add'); say('am', ''); $('af').innerHTML = '';
+  try {
+    const r = await run('getRecordFiles', TOKEN, id);
+    docQR('qr2', r.qrUrl);
+    $('at').textContent = r.title; $('ag').textContent = r.group;
+    $('addform').classList.toggle('hide', !r.multi);
+    if (!r.multi) say('am', 'รายการเก่านี้ผูกกับไฟล์เดียว เพิ่มเอกสารไม่ได้ กรุณาสร้าง QR ใหม่');
+    r.files.forEach(f => {
+      const tr = document.createElement('tr'), td = document.createElement('td'), a = document.createElement('a');
+      a.href = f.url; a.target = '_blank'; a.textContent = f.name; td.appendChild(a); tr.appendChild(td);
+      cell(tr, f.addedAt); cell(tr, f.addedBy);
+      const d = document.createElement('td');
+      if (r.multi) d.appendChild(btn('ลบ', 'warn', async () => {
+        if (!confirm('ลบไฟล์ "' + f.name + '" ?\nไฟล์จะถูกย้ายไปถังขยะใน Drive และผู้สแกน QR จะไม่เห็นไฟล์นี้อีก')) return;
+        try { await run('deleteFile', TOKEN, CUR, f.fileId); await openRec(CUR); say('am', 'ลบไฟล์เรียบร้อย', true); }
+        catch (e) { say('am', e.message); }
+      }));
+      tr.appendChild(d); $('af').appendChild(tr);
+    });
+  } catch (e) { say('am', e.message); }
+}
+async function doAddFiles() {
+  const fs = Array.from($('addfile').files);
+  if (!fs.length) return say('am', 'กรุณาเลือกไฟล์');
+  $('ab').disabled = true;
+  try {
+    for (let i = 0; i < fs.length; i++) {
+      if (fs[i].size > 20 * 1024 * 1024) throw new Error(fs[i].name + ' ใหญ่เกิน 20 MB');
+      say('am', 'กำลังอัปโหลด ' + (i + 1) + '/' + fs.length + ' : ' + fs[i].name, true);
+      await run('addFile', TOKEN, CUR, fs[i].name, fs[i].type || 'application/octet-stream', await readB64(fs[i]));
+    }
+    $('addfile').value = ''; await openRec(CUR); say('am', 'เพิ่มเอกสารเรียบร้อย', true);
+  } catch (e) { say('am', e.message); }
+  $('ab').disabled = false;
+}
+
+/* ---------- ผู้ใช้ / รหัสผ่าน ---------- */
+async function loadUsers() {
+  const tb = $('ub'); tb.innerHTML = '';
+  try {
+    (await run('listUsers', TOKEN)).forEach(u => {
+      const tr = document.createElement('tr');
+      cell(tr, u.username); cell(tr, u.fullName);
+      cell(tr, u.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ผู้ใช้งาน');
+      const td = document.createElement('td');
+      if (u.username !== ME.username) {
+        td.appendChild(btn('รีเซตรหัสผ่าน', 'ghost', async () => {
+          const p = prompt('ตั้งรหัสผ่านใหม่ให้ "' + u.username + '" (อย่างน้อย 8 ตัวอักษร)\nเว้นว่างไว้ = ให้ระบบสุ่มรหัสให้');
+          if (p === null) return;
+          try {
+            const r = await run('resetPassword', TOKEN, u.username, p);
+            say('um', 'รีเซตรหัสผ่านของ ' + r.username + ' แล้ว รหัสผ่านใหม่คือ: ' + r.password + '  (แจ้งผู้ใช้แล้วให้เปลี่ยนรหัสทันที)', true);
+          } catch (e) { say('um', e.message); }
+        }));
+        td.appendChild(document.createTextNode(' '));
+        td.appendChild(btn('ลบ', 'warn', async () => {
+          if (!confirm('ลบผู้ใช้ ' + u.username + ' ?')) return;
+          try { await run('deleteUser', TOKEN, u.username); loadUsers(); } catch (e) { say('um', e.message); }
+        }));
+      }
+      tr.appendChild(td); tb.appendChild(tr);
+    });
+  } catch (e) { say('um', e.message); }
+}
+async function doAddUser() {
+  try {
+    await run('addUser', TOKEN, $('nu').value, $('np').value, $('nn').value, $('nr').value);
+    ['nu', 'np', 'nn'].forEach(i => $(i).value = ''); say('um', 'เพิ่มผู้ใช้เรียบร้อย', true); loadUsers();
+  } catch (e) { say('um', e.message); }
+}
+async function doChangePw() {
+  try { await run('changePassword', TOKEN, $('op').value, $('npw').value);
+    $('op').value = $('npw').value = ''; doLogout(); say('lm', 'เปลี่ยนรหัสผ่านเรียบร้อย กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่', true);
+  } catch (e) { say('pm', e.message); }
+}
+</script>
+</body>
+</html>
